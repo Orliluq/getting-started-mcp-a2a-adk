@@ -229,6 +229,8 @@ is a conversational web interface for the MCP + A2A multi-agent travel system.
 The application connects a Next.js frontend to the Travel Agent deployed on
 Google Cloud Run. The agent orchestrates specialized agents using Google ADK.
 
+<img width="1291" height="596" alt="Captura de pantalla 2026-12-11 161513" src="https://github.com/user-attachments/assets/4f26085a-6c97-417f-8df8-3399a531522d" />
+
 ### Features
 
 - Conversational travel assistant with Alpi.
