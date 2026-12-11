@@ -221,6 +221,161 @@ a2a send -a "$TRAVEL_AGENT_URL" \
 with public access for the lab; production deployments should implement appropriate
 authentication, authorization, secrets management, and monitoring.
 
+## 🦙 Alpi Travel Lab — Web UI
+
+Built as part of my **DevFest Caracas 2026** learning journey, Alpi Travel Lab
+is a conversational web interface for the MCP + A2A multi-agent travel system.
+
+The application connects a Next.js frontend to the Travel Agent deployed on
+Google Cloud Run. The agent orchestrates specialized agents using Google ADK.
+
+### Features
+
+- Conversational travel assistant with Alpi.
+- Live Travel Agent connection status through its A2A Agent Card.
+- Suggested travel prompts.
+- Weather and currency queries handled by specialized agents.
+- Conversation context preserved through A2A `contextId`.
+- Responsive interface for desktop and mobile.
+- Visual overview of the MCP + A2A architecture.
+
+### Architecture
+
+```mermaid
+flowchart TD
+    U[Traveler] --> UI[Alpi Travel Lab - Next.js]
+    UI --> API[Next.js API Route]
+    API -->|A2A JSON-RPC| T[Travel Agent - Cloud Run]
+    T --> W[Weather Agent - Local]
+    T -->|A2A| C[Currency Agent - Cloud Run]
+    C -->|MCP| M[Currency MCP Server]
+    W --> T
+    M --> C
+    C --> T
+    T --> API
+    API --> UI
+```
+
+### Technology stack
+
+| Component | Technology |
+|---|---|
+| Frontend | Next.js 16, React, TypeScript |
+| API | Next.js Route Handlers |
+| Agent orchestration | Google ADK |
+| Agent communication | A2A 1.0 / JSON-RPC |
+| Tools integration | MCP |
+| AI model | Gemini |
+| Containerization | Docker |
+| Hosting | Google Cloud Run |
+
+### Project structure
+
+```text
+web-ui/
+├── Dockerfile
+├── .dockerignore
+├── next.config.ts
+├── package.json
+└── src/app/
+    ├── api/chat/route.ts
+    ├── globals.css
+    ├── layout.tsx
+    └── page.tsx
+```
+
+### Run locally
+
+```bash
+cd web-ui
+npm ci
+```
+
+Create `.env.local`:
+
+```env
+TRAVEL_AGENT_URL=https://YOUR_TRAVEL_AGENT_URL
+```
+
+Start the application:
+
+```bash
+npm run dev
+```
+
+Open `http://localhost:3000`.
+
+### Production build
+
+```bash
+npx tsc --noEmit
+npm run build
+```
+
+The project uses Next.js standalone output for its production Docker image.
+
+### Deploy to Google Cloud Run
+
+Set the environment variables:
+
+```bash
+export PROJECT_ID="YOUR_PROJECT_ID"
+export REGION="us-central1"
+export SERVICE="alpi-travel-ui"
+export TRAVEL_AGENT_URL="YOUR_TRAVEL_AGENT_URL"
+```
+
+Build and publish the Docker image:
+
+```bash
+export IMAGE="${REGION}-docker.pkg.dev/${PROJECT_ID}/alpi-images/alpi-travel-ui:devfest-2026"
+
+gcloud builds submit \
+  --project="$PROJECT_ID" \
+  --region="$REGION" \
+  --tag="$IMAGE" .
+```
+
+Deploy:
+
+```bash
+gcloud run deploy "$SERVICE" \
+  --project="$PROJECT_ID" \
+  --region="$REGION" \
+  --image="$IMAGE" \
+  --port=8080 \
+  --allow-unauthenticated \
+  --memory=512Mi \
+  --cpu=1 \
+  --min=0 \
+  --max=2 \
+  --concurrency=10 \
+  --timeout=120s \
+  --cpu-throttling \
+  --set-env-vars="TRAVEL_AGENT_URL=${TRAVEL_AGENT_URL}"
+```
+
+### Validation
+
+The integration was tested against the deployed Travel Agent:
+
+- Agent Card retrieval returned HTTP 200.
+- The Next.js API successfully forwarded an A2A request.
+- The Travel Agent returned `TASK_STATE_COMPLETED`.
+- The response combined weather information and currency conversion.
+
+Example request:
+
+> What is the weather in London and how much is 200 EUR in GBP?
+
+**Observed result:** 4 °C, clear weather, and approximately 167.01 GBP for 200 EUR. These are point-in-time test values.
+
+### Security considerations
+
+This is a learning and demonstration project. The lab uses public endpoints.
+Production deployments should implement authentication, authorization,
+rate limiting, secret management and monitoring.
+
 ## 📄 License
 
 This project is licensed under the Apache 2.0 License - see the [LICENSE](LICENSE) file for details.
