@@ -116,6 +116,111 @@ Choose your language to get started:
 
 ---
 
+
+## 🚀 Deployment Results — Google Cloud Run
+
+As part of my **DevFest Caracas 2026** learning journey, I deployed and
+validated this MCP + A2A multi-agent system on Google Cloud Run.
+
+### Deployment environment
+
+| Component | Configuration |
+| :--- | :--- |
+| Cloud provider | Google Cloud |
+| Project | `creative-fashion-409421` |
+| Region | `us-central1` |
+| Runtime | Cloud Run |
+| Build service | Cloud Build |
+| Container registry | Artifact Registry |
+| Agent framework | Google ADK |
+| Agent communication | A2A |
+| Tool integration | MCP |
+| Model platform | Vertex AI / Gemini |
+
+### Deployed services
+
+| Service | Endpoint |
+| :--- | :--- |
+| Currency MCP Server | [MCP endpoint](https://currency-mcp-server-aayf7lojsa-uc.a.run.app/mcp) |
+| Currency Agent | [Cloud Run service](https://currency-agent-aayf7lojsa-uc.a.run.app) |
+| Travel Agent | [Cloud Run service](https://travel-agent-aayf7lojsa-uc.a.run.app) |
+
+### Agent Card verification
+
+Both A2A Agent Cards were successfully retrieved with HTTP 200:
+
+- [Currency Agent Agent Card](https://currency-agent-aayf7lojsa-uc.a.run.app/.well-known/agent-card.json)
+- [Travel Agent Agent Card](https://travel-agent-aayf7lojsa-uc.a.run.app/.well-known/agent-card.json)
+
+The Travel Agent Agent Card advertises two specialist capabilities:
+
+- `weather_agent`: local weather specialist.
+- `currency_agent`: remote currency specialist communicating through A2A.
+
+### End-to-end A2A validation
+
+The deployed Travel Agent was tested with the following request:
+
+\`\`\`text
+I'm planning a trip to London. What is the weather like
+and how much is 200 EUR in GBP?
+\`\`\`
+
+The A2A task completed successfully. The execution history confirmed that
+the Travel Agent invoked both specialist agents and consolidated their responses.
+
+**Observed test results:**
+
+| Result | Value |
+| :--- | :--- |
+| Weather condition | Clear |
+| Temperature | 4 °C |
+| Humidity | 73% |
+| Wind speed | 5 km/h |
+| Conversion | 200 EUR ≈ 167.01 GBP |
+| Exchange rate observed | 1 EUR ≈ 0.83505 GBP |
+| A2A task status | `completed` |
+
+> [!NOTE]
+> Weather conditions and exchange rates above are point-in-time results from
+> the test execution. They will vary in subsequent requests.
+
+### Reproduce the A2A test
+
+Load the deployed service URLs from the generated environment file:
+
+\`\`\`bash
+cd python
+source .env.cloudrun
+\`\`\`
+
+Inspect the Agent Cards:
+
+\`\`\`bash
+curl -i "$CURRENCY_AGENT_URL/.well-known/agent-card.json"
+
+curl -i "$TRAVEL_AGENT_URL/.well-known/agent-card.json"
+\`\`\`
+
+Send an end-to-end request:
+
+\`\`\`bash
+a2a send -a "$TRAVEL_AGENT_URL" \
+  "I'm planning a trip to London. What is the weather like and how much is 200 EUR in GBP?"
+\`\`\`
+
+### What this demonstrates
+
+- MCP integration for exposing and consuming tools.
+- A2A communication between independently deployed agents.
+- Local specialist orchestration with Google ADK.
+- Independent deployment of services on Cloud Run.
+- End-to-end multi-agent execution and response aggregation.
+
+**Note:** This deployment is a learning environment. The services were configured
+with public access for the lab; production deployments should implement appropriate
+authentication, authorization, secrets management, and monitoring.
+
 ## 📄 License
 
 This project is licensed under the Apache 2.0 License - see the [LICENSE](LICENSE) file for details.
